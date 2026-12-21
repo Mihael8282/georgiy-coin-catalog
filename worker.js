@@ -76,7 +76,7 @@ async function update(env) {
   ).bind(updatedAt, JSON.stringify(data)).run();
 
   return data;
-}
+
 }
 async function latest(env){
   const row=await env.DB.prepare('SELECT payload FROM snapshots ORDER BY id DESC LIMIT 1').first();
