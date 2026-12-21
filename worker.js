@@ -37,18 +37,46 @@ async function getPage(url){
   if(body.length<1000||!/Стандартная\s+цена/i.test(body)||!/Цена\s+выкупа/i.test(body)) throw new Error('Формат страницы изменился или каталог неполный');
   return body;
 }
-async function update(env){
-  const pages=await Promise.all(PAGES.map(getPage));
-  const unique=new Map();
-  for(const p of pages.flatMap(parseProducts)){
-    const k=`${clean(p.title)}|${p.sale}|${p.buyback??''}`; unique.set(k,p);
+async function update(env) {
+  const pages = [];
+
+  for (let i = 0; i < PAGES.length; i++) {
+    if (i > 0) {
+      await new Promise(resolve => setTimeout(resolve, 3000));
+    }
+
+    pages.push(await getPage(PAGES[i]));
   }
-  const products=[...unique.values()];
-  if(products.length<5) throw new Error(`Получено слишком мало подходящих товаров: ${products.length}`);
-  const updatedAt=new Date().toISOString();
-  const data={ok:true,source:PAGES,updatedAt,products};
-  await env.DB.prepare('INSERT INTO snapshots (updated_at, payload) VALUES (?, ?)').bind(updatedAt,JSON.stringify(data)).run();
+
+  const unique = new Map();
+
+  for (const p of pages.flatMap(parseProducts)) {
+    const k = `${clean(p.title)}|${p.sale}|${p.buyback ?? ''}`;
+    unique.set(k, p);
+  }
+
+  const products = [...unique.values()];
+
+  if (products.length < 5) {
+    throw new Error(
+      `Получено слишком мало подходящих товаров: ${products.length}`
+    );
+  }
+
+  const updatedAt = new Date().toISOString();
+  const data = {
+    ok: true,
+    source: PAGES,
+    updatedAt,
+    products
+  };
+
+  await env.DB.prepare(
+    'INSERT INTO snapshots (updated_at, payload) VALUES (?, ?)'
+  ).bind(updatedAt, JSON.stringify(data)).run();
+
   return data;
+}
 }
 async function latest(env){
   const row=await env.DB.prepare('SELECT payload FROM snapshots ORDER BY id DESC LIMIT 1').first();
