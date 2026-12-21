@@ -10,7 +10,7 @@
     {
       "binding": "DB",
       "database_name": "georgiy-coin-history",
-      "database_id": "PASTE_D1_DATABASE_ID_HERE",
+      "database_id": "0f4f3e4a-a8b7-4672-9505-158898ae7568"
       "migrations_dir": "migrations"
     }
   ],
